@@ -22,7 +22,7 @@ jobs:
           package_json_file: node/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
           cache-dependency-path: node/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
@@ -38,8 +38,10 @@ jobs:
         include:
           - python: "3.9"
             os: ubuntu-22.04
+            extras: ""
           - python: "3.13"
             os: ubuntu-latest
+            extras: "[openai-agents]"
     defaults:
       run:
         working-directory: python
@@ -48,7 +50,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[openai-agents]" pytest
+      # openai-agents needs Python 3.10+, so 3.9 tests the SDK without it.
+      - run: pip install -e ".${{ matrix.extras }}" pytest
       - run: pytest -q
 
   n8n:
