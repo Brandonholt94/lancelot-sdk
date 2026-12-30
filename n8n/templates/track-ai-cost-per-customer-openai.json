@@ -1,0 +1,317 @@
+{
+  "name": "Track AI cost per customer for OpenAI calls with Lancelot",
+  "nodes": [
+    {
+      "id": "Overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -200
+      ],
+      "parameters": {
+        "content": "## Track AI cost per customer for OpenAI calls\n\nEvery OpenAI call in this workflow is recorded in Lancelot with the customer it served, so you can see what each customer costs you in AI, next to what they pay.\n\n### How it works\n1. A webhook receives a request with a `customer_id` and a `message`.\n2. **Start run** makes a run ID that ties the work together.\n3. OpenAI drafts a reply. Simplify Output is off, so the token counts come through.\n4. **Record AI call** sends the model, tokens and customer to Lancelot. Lancelot prices the tokens.\n5. **Finish run** records the outcome: `completed` when the reply was drafted, `failure` when OpenAI errored. Lancelot shows cost per successful outcome per workflow.\n6. The webhook answers with the reply.\n\n### Setup\n1. Install the **n8n-nodes-lancelot** community node (tested with 0.1.0).\n2. Create a Lancelot API key (Settings → Integrations → API keys). An ingest key is enough.\n3. Add a Lancelot credential and an OpenAI credential.\n4. Send a test request: `{\"customer_id\": \"cus_123\", \"message\": \"Where is my order?\"}`.\n\n### Customization\nUse the same customer ID your billing system stores (Stripe `metadata.customer_id` or the customer ID). Put **Record AI call** after any other model node the same way.",
+        "width": 460,
+        "height": 760
+      }
+    },
+    {
+      "id": "Section: start",
+      "name": "Section: start",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "content": "## 1. Receive the request\nThe customer ID comes in with each request. Start run makes the run ID.",
+        "width": 440,
+        "height": 300,
+        "color": 7
+      }
+    },
+    {
+      "id": "Section: model",
+      "name": "Section: model",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -100
+      ],
+      "parameters": {
+        "content": "## 2. Call the model and record it\nThe OpenAI node keeps its raw output, so tokens and the model name can be sent to Lancelot.",
+        "width": 440,
+        "height": 300,
+        "color": 7
+      }
+    },
+    {
+      "id": "Section: outcome",
+      "name": "Section: outcome",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -100
+      ],
+      "parameters": {
+        "content": "## 3. Record the outcome and answer\nA failed OpenAI call still finishes the run, as a failure, so retries and errors count in cost per outcome.",
+        "width": 660,
+        "height": 540,
+        "color": 7
+      }
+    },
+    {
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Incoming request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        60,
+        40
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-reply",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "a1b2c3d4-1111-4000-8000-000000000001"
+    },
+    {
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Start run",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        280,
+        40
+      ],
+      "parameters": {
+        "resource": "run",
+        "operation": "start",
+        "workflow": "support_reply",
+        "customerId": "={{ $json.body.customer_id }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Draft reply",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        540,
+        40
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a helpful support agent. Answer in three sentences or fewer."
+            },
+            {
+              "content": "={{ $('Incoming request').item.json.body.message }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "options": {}
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Record AI call",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        760,
+        20
+      ],
+      "parameters": {
+        "resource": "aiCall",
+        "operation": "record",
+        "provider": "openai",
+        "model": "={{ $json.model }}",
+        "customerId": "={{ $('Start run').item.json.customer_id }}",
+        "inputTokens": "={{ $json.usage.input_tokens }}",
+        "outputTokens": "={{ $json.usage.output_tokens }}",
+        "additionalFields": {
+          "cachedInputTokens": "={{ $json.usage.input_tokens_details?.cached_tokens ?? 0 }}",
+          "feature": "support_reply",
+          "runId": "={{ $('Start run').item.json.run_id }}",
+          "workflow": "support_reply"
+        }
+      }
+    },
+    {
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Finish run",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        20
+      ],
+      "parameters": {
+        "resource": "run",
+        "operation": "finish",
+        "runId": "={{ $('Start run').item.json.run_id }}",
+        "outcome": "completed",
+        "additionalFields": {
+          "customerId": "={{ $('Start run').item.json.customer_id }}",
+          "workflow": "support_reply"
+        }
+      }
+    },
+    {
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Send reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1260,
+        20
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { reply: $('Draft reply').item.json.output.filter(o => o.type === 'message').flatMap(o => o.content).map(c => c.text).join('\\n'), run_id: $('Start run').item.json.run_id } }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Finish run as failure",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        1020,
+        240
+      ],
+      "parameters": {
+        "resource": "run",
+        "operation": "finish",
+        "runId": "={{ $('Start run').item.json.run_id }}",
+        "outcome": "failure",
+        "confirmedBy": "code",
+        "additionalFields": {
+          "label": "openai_error",
+          "customerId": "={{ $('Start run').item.json.customer_id }}",
+          "workflow": "support_reply"
+        }
+      }
+    },
+    {
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Send error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1260,
+        240
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: \"The reply could not be drafted. Try again.\" } }}",
+        "options": {
+          "responseCode": 502
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Incoming request": {
+      "main": [
+        [
+          {
+            "node": "Start run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start run": {
+      "main": [
+        [
+          {
+            "node": "Draft reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft reply": {
+      "main": [
+        [
+          {
+            "node": "Record AI call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finish run as failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record AI call": {
+      "main": [
+        [
+          {
+            "node": "Finish run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish run": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish run as failure": {
+      "main": [
+        [
+          {
+            "node": "Send error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

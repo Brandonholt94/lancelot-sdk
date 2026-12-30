@@ -1,0 +1,86 @@
+{
+  "name": "@lancelotwatch/node",
+  "version": "0.12.1",
+  "description": "Report per-customer AI usage to Lancelot. Wraps the OpenAI, Anthropic and Google Gen AI Node clients and Vercel AI SDK models. Zero dependencies, never throws, never sees prompt content.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "@openai/agents": ">=0.25.0"
+  },
+  "peerDependenciesMeta": {
+    "@openai/agents": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean --target node18 && tsc -p consumer",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --import tsx test/*.test.ts",
+    "prepublishOnly": "node scripts/check-domain.mjs && pnpm build && pnpm test"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "4.0.125",
+    "@ai-sdk/anthropic-v5": "npm:@ai-sdk/anthropic@2.0.117",
+    "@ai-sdk/anthropic-v6": "npm:@ai-sdk/anthropic@3.0.148",
+    "@ai-sdk/google": "4.0.145",
+    "@ai-sdk/google-v5": "npm:@ai-sdk/google@2.0.115",
+    "@ai-sdk/google-v6": "npm:@ai-sdk/google@3.0.155",
+    "@ai-sdk/openai": "4.0.140",
+    "@ai-sdk/openai-v5": "npm:@ai-sdk/openai@2.0.146",
+    "@ai-sdk/openai-v6": "npm:@ai-sdk/openai@3.0.150",
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "3.11.1",
+    "@openai/agents": "0.25.0",
+    "@types/node": "^24",
+    "ai": "7.1.14",
+    "ai-v5": "npm:ai@5.0.301",
+    "ai-v6": "npm:ai@6.0.350",
+    "openai": "^7.74.1",
+    "tsup": "^8",
+    "tsx": "^4",
+    "typescript": "^5",
+    "zod": "^4.6.7"
+  },
+  "keywords": [
+    "openai",
+    "anthropic",
+    "gemini",
+    "ai",
+    "llm",
+    "cost",
+    "margin",
+    "usage",
+    "stripe"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://docs.lancelot.watch/node",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Brandonholt94/lancelot-sdk.git",
+    "directory": "node"
+  },
+  "bugs": {
+    "url": "https://github.com/Brandonholt94/lancelot-sdk/issues"
+  },
+  "packageManager": "pnpm@12.6.0"
+}

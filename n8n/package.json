@@ -1,0 +1,62 @@
+{
+  "name": "n8n-nodes-lancelot",
+  "version": "0.0.0",
+  "description": "n8n node for Lancelot: track AI cost per customer, non-token costs and workflow outcomes, and read the fixes Lancelot puts in force.",
+  "license": "MIT",
+  "homepage": "https://docs.lancelot.watch/n8n",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "lancelot",
+    "ai cost",
+    "llm cost",
+    "ai margin",
+    "finops",
+    "token usage"
+  ],
+  "author": {
+    "name": "Lancelot",
+    "email": "support@lancelot.watch",
+    "url": "https://lancelot.watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Brandonholt94/lancelot-sdk.git",
+    "directory": "n8n"
+  },
+  "bugs": {
+    "url": "https://github.com/Brandonholt94/lancelot-sdk/issues"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/LancelotApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Lancelot/Lancelot.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "*",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

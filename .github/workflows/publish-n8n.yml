@@ -1,0 +1,30 @@
+# Publishes n8n-nodes-lancelot to npm with provenance when a tag like n8n-v0.1.0 is pushed.
+# n8n requires community nodes to be published from GitHub Actions with provenance.
+# One-time setup: on npmjs.com, add this repo and workflow (publish-n8n.yml) as a Trusted Publisher for the package.
+name: Publish n8n node
+
+on:
+  push:
+    tags: ["n8n-v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: n8n
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Tag matches package version
+        run: test "n8n-v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # In GitHub Actions, n8n's release command lints, builds and publishes with provenance.
+      - run: npm run release

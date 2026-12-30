@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lancelotwatch"
+version = "0.10.1"
+description = "Report per-customer AI usage to Lancelot. Wraps the OpenAI, Anthropic and Google Gen AI Python clients. No dependencies, never raises, never sees prompt content."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "Lancelot" }]
+keywords = ["openai", "anthropic", "gemini", "ai", "llm", "cost", "margin", "usage", "stripe"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.optional-dependencies]
+# For lancelotwatch.integrations.openai_agents. The SDK itself has no dependencies.
+openai-agents = ["openai-agents>=0.30"]
+
+[project.urls]
+Homepage = "https://lancelot.watch"
+Documentation = "https://docs.lancelot.watch/python"
+Source = "https://github.com/Brandonholt94/lancelot-sdk"
+Issues = "https://github.com/Brandonholt94/lancelot-sdk/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lancelotwatch"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/lancelotwatch", "README.md", "pyproject.toml"]

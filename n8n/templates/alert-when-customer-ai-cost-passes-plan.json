@@ -1,0 +1,279 @@
+{
+  "name": "Alert in Slack when a customer's AI cost passes their plan",
+  "nodes": [
+    {
+      "id": "Overview",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -200
+      ],
+      "parameters": {
+        "content": "## Alert in Slack when a customer's AI cost passes their plan\n\nLancelot compares each customer's AI cost with what they pay. When a customer's AI cost this month goes over their whole monthly price, this workflow posts it in Slack, with any fix Lancelot has in force for them.\n\n### How it works\n1. Lancelot sends a signed webhook for every finding and fix.\n2. **Verify webhook** checks the signature with your signing secret, so a forged request goes no further.\n3. The IF keeps `underwater` findings where cost is over the month's price.\n4. **Get flags** reads the fixes in force for that customer: paused, throttled, a cheaper model or an answer cap.\n5. Slack gets the customer, the cost so far, the plan price and a link to the finding.\n\n### Setup\n1. Install the **n8n-nodes-lancelot** community node (tested with 0.1.0).\n2. Copy this workflow's production webhook URL. In Lancelot, add a **Signed webhook** with it (Settings → Notifications; Scale plan and up).\n3. Add a Lancelot credential with your API key and the webhook's `whsec_` signing secret.\n4. Add a Slack credential and pick the channel in **Post alert**.\n\n### Customization\nRemove the `over_month_price` condition to hear about every loss so far, or send `action.proposed` events to a channel for approvals.",
+        "width": 500,
+        "height": 780
+      }
+    },
+    {
+      "id": "Section: verify",
+      "name": "Section: verify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -100
+      ],
+      "parameters": {
+        "content": "## 1. Receive and verify\nOnly requests signed with your Lancelot secret pass. Anything else gets a 401.",
+        "width": 460,
+        "height": 520,
+        "color": 7
+      }
+    },
+    {
+      "id": "Section: filter",
+      "name": "Section: filter",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        -100
+      ],
+      "parameters": {
+        "content": "## 2. Keep the customers over their plan\nUnderwater findings carry cost so far, revenue so far and the whole month's price.",
+        "width": 260,
+        "height": 520,
+        "color": 7
+      }
+    },
+    {
+      "id": "Section: alert",
+      "name": "Section: alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -100
+      ],
+      "parameters": {
+        "content": "## 3. Look up the fix and post\nGet flags shows what Lancelot already did for this customer.",
+        "width": 480,
+        "height": 520,
+        "color": 7
+      }
+    },
+    {
+      "id": "b1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Lancelot webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        60,
+        40
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lancelot-alerts",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "b1b2c3d4-1111-4000-8000-000000000001"
+    },
+    {
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Verify webhook",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        280,
+        40
+      ],
+      "parameters": {
+        "resource": "webhook",
+        "operation": "verify",
+        "signature": "={{ $json.headers[\"lancelot-signature\"] }}",
+        "body": "={{ JSON.stringify($json.body) }}"
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        280,
+        260
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Reject",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        500,
+        260
+      ],
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      }
+    },
+    {
+      "id": "b1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Cost over plan?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.finding?.kind }}",
+              "rightValue": "underwater",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.finding?.numbers?.over_month_price }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "b1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Get flags",
+      "type": "n8n-nodes-lancelot.lancelot",
+      "typeVersion": 1,
+      "position": [
+        860,
+        20
+      ],
+      "parameters": {
+        "resource": "customer",
+        "operation": "getFlags",
+        "customerId": "={{ $json.finding.customer_external_id }}"
+      }
+    },
+    {
+      "id": "b1b2c3d4-0007-4000-8000-000000000007",
+      "name": "Post alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1080,
+        20
+      ],
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "={{ (() => {\n  const f = $('Cost over plan?').item.json;\n  const n = f.finding.numbers;\n  const usd = (micros) => '$' + (micros / 1e6).toFixed(2);\n  const flags = $json;\n  const fixes = [flags.paused && 'paused', flags.throttle_cpm && ('throttled to ' + flags.throttle_cpm + ' calls a minute'), flags.downgrade && ('moved from ' + flags.downgrade.from_model + ' to ' + flags.downgrade.to_model), flags.max_output_tokens && ('answers capped at ' + flags.max_output_tokens + ' tokens')].filter(Boolean);\n  return ':rotating_light: *' + f.finding.customer_external_id + '* has cost ' + usd(n.cost_micros) + ' in AI this month, over their ' + usd(n.revenue_micros) + ' plan.\\n'\n    + 'Loss so far: ' + usd(n.loss_so_far_micros) + '\\n'\n    + 'Fixes in force: ' + (fixes.length ? fixes.join(', ') : 'none yet') + '\\n'\n    + (f.message?.url ? '<' + f.message.url + '|Open in Lancelot>' : '');\n})() }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Lancelot webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify webhook": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Cost over plan?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cost over plan?": {
+      "main": [
+        [
+          {
+            "node": "Get flags",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get flags": {
+      "main": [
+        [
+          {
+            "node": "Post alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

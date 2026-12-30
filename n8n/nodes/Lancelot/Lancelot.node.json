@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-lancelot.lancelot",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Analytics", "Finance & Accounting"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://docs.lancelot.watch/n8n#connect-lancelot"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://docs.lancelot.watch/n8n"
+			}
+		]
+	}
+}

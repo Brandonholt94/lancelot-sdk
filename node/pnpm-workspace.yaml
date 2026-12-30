@@ -1,0 +1,8 @@
+# Standalone package: no workspace members. Settings copied from Lancelot's main repo.
+allowBuilds:
+  esbuild: false
+  protobufjs: false
+overrides:
+  cross-spawn@7: ^7.1.2
+  minimatch@11: 11.0.13
+  esbuild@<0.28.1: ^0.28.2

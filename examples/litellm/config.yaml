@@ -1,0 +1,27 @@
+# LiteLLM proxy that sends every call's cost to Lancelot.
+# The two demo models answer with a mock response: no provider is called and
+# nothing is spent, but LiteLLM still prices them, so the cost shows in Lancelot.
+
+model_list:
+  - model_name: demo-fast
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: sk-not-used
+      mock_response: "Hello from the mock model"
+  - model_name: demo-smart
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: sk-not-used
+      mock_response: "Hello from the mock model"
+
+  # A real model, once the demo works:
+  # - model_name: gpt-4o-mini
+  #   litellm_params:
+  #     model: openai/gpt-4o-mini
+  #     api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  callbacks: ["otel"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

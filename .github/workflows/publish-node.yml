@@ -1,0 +1,31 @@
+# Publishes @lancelotwatch/node to npm with provenance when a tag like node-v0.12.1 is pushed.
+# One-time setup: on npmjs.com, add this repo and workflow (publish-node.yml) as a Trusted Publisher for the package.
+name: Publish Node SDK
+
+on:
+  push:
+    tags: ["node-v*"]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: node/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest
+      - run: pnpm install --frozen-lockfile
+      - name: Tag matches package version
+        run: test "node-v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm publish --provenance --access public
