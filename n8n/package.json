@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-lancelot",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "n8n node for Lancelot: track AI cost per customer, non-token costs and workflow outcomes, and read the fixes Lancelot puts in force.",
   "license": "MIT",
   "homepage": "https://docs.lancelot.watch/n8n",
